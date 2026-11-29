@@ -15,3 +15,22 @@
 - BINDING CARRIED (panel amendment): gold-set harvest
   from production traces passes OPERATOR CURATION ONLY —
   the module contains no automatic harvest path.
+
+# Provenance — shortlist item 13 (lands in critic-harness)
+- REGISTER LINE: Repo Forensics Think Tank SLATE-REGISTER —
+  ranked shortlist item 13 (evaluation-harness mining).
+  Synthesis of record:
+  ~/workspace/router-refinery/think-tank-synthesis-2026-11-29/SYNTHESIS.md
+- PINNED SOURCE: google/adk-python v2.15.1 →
+  4798b7fe4c2a41134b3d9cea1e3986a7d04211b6 · Apache-2.0 ·
+  PARTS/PATTERN (the eval-set format + the metric
+  registry shape + the multi-run aggregation; the
+  Vertex scenario-generation facade is excluded by the
+  teardown's own custody note and is not in this take).
+- TEARDOWN REFERENCE: teardown C (orchestration), §1e
+  (the built-in evaluation harness) —
+  ~/workspace/coding-studio/distillation-2026-11-29/teardown-c-orchestration.md
+- PLACEMENT: critic/evals.py beside the Critic in
+  critic-harness — evaluation under the Critic's own
+  discipline, one seat, one repo floor (the gate's
+  ruling on the brief).
