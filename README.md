@@ -1,30 +1,92 @@
-# critic-harness
+# Critic Harness
 
-A separate, structured, after-the-fact evaluation seat for
-finished runs — the evaluator is never the actor.
+A structured way to evaluate a finished run after the fact: the facts are computed mechanically, the judgment must match a strict schema, and the report is versioned so it can never be quietly edited.
 
-- **Facts are computed, not narrated** (`critic/aggregate.py`):
-  counts, tokens, cost, failures, and the run's watermark are
-  mechanically aggregated from its observations.
-- **Judgment is schema-bound** (`critic/judge.py`): the judge
-  (any callable — a panel seat, a model lane) returns a dict
-  that must match the schema exactly; off-schema output and a
-  missing verdict refuse at the boundary. The judgment travels
-  in the report beside the facts, never instead of them.
-- **Reports are versioned and self-verifying**
-  (`critic/report.py`): append-only, content-hashed; a later
-  evaluation is the next version, never an edit.
-- **The Finalizer is watermark-idempotent**
-  (`critic/finalizer.py`): a new report is produced only when
-  the run advanced past the last report's watermark, so
-  double-triggering and crash recovery converge on one report
-  per advancement.
-- **The Verifier is a verdict-concluding seat**
-  (`critic/verifier.py`): inspect-only by construction (it
-  receives read callables, no write handle), a persisted
-  PENDING → INSPECTING → CONCLUDED state machine, and a
-  concluded verdict is final.
+## 🎯 TL;DR
 
-Pattern source: Amplio's Critic + Verifier (see
-PROVENANCE.md). Item 10's memory runs are scored by this
-harness.
+- **Facts are computed, not narrated.** Counts, tokens, cost, failures, and the run's watermark are aggregated from observations by code.
+- **Judgment is schema-bound.** Whatever produces the judgment must return exactly the expected shape. Off-schema output is refused.
+- **Reports are append-only.** Each evaluation is a new, content-hashed version. A later look is version 2, never an edit of version 1.
+- **The evaluator is never the actor.** The verifier reads through read-only callables; it holds no write handle to the thing it judges.
+
+Status: private working repo, built in November 2026 and not actively developed since. The library and its tests are complete as they stand.
+
+## 🧭 What it does and why
+
+Self-assessment drifts: the same system that did the work describes how it went, and the description quietly becomes the record. This harness separates the three jobs — measuring, judging, and verifying — so each one can be checked against the others.
+
+## 🏗️ How it is put together
+
+```text
+  observations from a run
+           |
+           v
+  +-------------------+     +-------------------+
+  |  aggregate.py     | --> |  judge.py         |
+  |  facts, computed  |     |  schema-bound     |
+  +-------------------+     |  judgment         |
+                            +-------------------+
+                                     |
+                                     v
+  +-------------------+     +-------------------+
+  |  finalizer.py     | --> |  report.py        |
+  |  watermark check  |     |  versioned,       |
+  +-------------------+     |  content-hashed   |
+                            +-------------------+
+
+  verifier.py   read-only inspection, verdict final once concluded
+  evals.py      scored evaluation sets with a metric registry
+  scores.py     typed score configs, append-only score store
+```
+
+## ▶️ Where it runs
+
+Anywhere Python 3 runs. It is a library, not a service: callers supply observations and a judgment function, and reports are written to a local directory. No network, no credentials, no model call inside the package.
+
+## 🧪 Worked example (synthetic)
+
+Three made-up observations — one task completed, one failed:
+
+```python
+from critic.aggregate import aggregate_facts
+
+observations = [
+    {"state": "started",   "purpose": "build", "task": "a",
+     "ts": "2026-11-29T10:00:00Z"},
+    {"state": "completed", "purpose": "build", "task": "a",
+     "ts": "2026-11-29T10:05:00Z",
+     "tokens_in": 100, "tokens_out": 50, "cost_amount": 0.01},
+    {"state": "failed",    "purpose": "ops",   "task": "b",
+     "ts": "2026-11-29T10:06:00Z"},
+]
+
+facts = aggregate_facts(observations)
+```
+
+The computed facts report 3 observations, 100 tokens in, 50 out, a cost of 0.01, exactly 1 failure, and `failure_tasks` naming task `b`. The judgment step then has to explain those numbers — it cannot replace them.
+
+## 🗂️ Folder map
+
+```text
+critic/    the library: aggregate, judge, report, finalizer,
+           verifier, evals, scores
+tests/     unit tests for the critic, evals, and scores modules
+docs/      architecture, deployment, security notes
+```
+
+## 🚀 Run and test
+
+```bash
+python -m pytest -q
+```
+
+There is no entry point to run on its own; import the modules from your own code with the repo root on `sys.path`.
+
+## 📜 Version history
+
+- **2026-11-29** — Library lands: aggregation, schema-bound judgment, versioned reports, watermark finalizer, verifier, evaluation sets, and score store, with tests.
+- **2026-12-16** — Documentation standardized: this README, the `docs/` guides, and core repo files.
+
+## 📄 License
+
+MIT — see `LICENSE`. This is a private working repo.
