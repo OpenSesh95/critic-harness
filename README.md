@@ -9,7 +9,7 @@ A structured way to evaluate a finished run after the fact: the facts are comput
 - **Reports are append-only.** Each evaluation is a new, content-hashed version. A later look is version 2, never an edit of version 1.
 - **The evaluator is never the actor.** The verifier reads through read-only callables; it holds no write handle to the thing it judges.
 
-Status: private working repo, built in November 2026 and not actively developed since. The library and its tests are complete as they stand.
+Status: public repo, built in November 2026 and not actively developed since. The library and its tests are complete as they stand.
 
 ## 🧭 What it does and why
 
@@ -89,4 +89,4 @@ There is no entry point to run on its own; import the modules from your own code
 
 ## 📄 License
 
-MIT — see `LICENSE`. This is a private working repo.
+Apache-2.0 — see `LICENSE`. Copyright (c) 2026 Saurabh Seshabhattar.
