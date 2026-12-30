@@ -15,7 +15,33 @@ Status: public repo, built in November 2026 and not actively developed since. Th
 
 Self-assessment drifts: the same system that did the work describes how it went, and the description quietly becomes the record. This harness separates the three jobs — measuring, judging, and verifying — so each one can be checked against the others.
 
-## 🏗️ How it is put together
+## 🏗️ Architecture
+
+`Finalizer.finalize()` turns a run's observations into computed facts, skips if the watermark has not advanced, has the caller's judge function produce a judgment that must pass the schema, and appends a new content-hashed report version. The verifier, eval runner and score store sit beside it and write their own local files.
+
+```mermaid
+flowchart LR
+    OBS["run observations<br/>bus-shaped event dicts"] --> FIN["finalizer.Finalizer.finalize()"]
+    FIN --> AGG["aggregate.aggregate_facts()<br/>counts · tokens · cost · watermark"]
+    AGG --> WM{"watermark advanced<br/>past ReportStore.latest()?"}
+    WM -->|no| KEEP["existing report stands"]
+    WM -->|yes| JF["caller's judge_fn(facts)"]
+    JF --> VJ{"judge.validate_judgment()<br/>JUDGMENT_SCHEMA"}
+    VJ -->|off-schema| REF["JudgmentError"]
+    VJ -->|valid| RS["report.ReportStore.append()"]
+    RS --> REP[("reports/run_id/vN.json<br/>sha256 of body")]
+    INS["caller's read-only<br/>inspect callables"] --> VER["verifier.Verifier<br/>inspect() → conclude()"]
+    VER --> VS[("verify-state.json<br/>+ lock file")]
+    ES["eval set + subject"] --> EV["evals.run_eval()<br/>MetricRegistry"]
+    SC["scores.ScoreConfigs"] --> SS["scores.ScoreStore"]
+    SS --> SJ[("scores.jsonl<br/>gold.jsonl")]
+```
+
+- Facts: `critic/aggregate.py` · Judgment schema: `critic/judge.py`
+- Watermark rule: `critic/finalizer.py` · Versioned reports: `critic/report.py`
+- Side modules: `critic/verifier.py`, `critic/evals.py`, `critic/scores.py`
+
+### Plain-text view
 
 ```text
   observations from a run
